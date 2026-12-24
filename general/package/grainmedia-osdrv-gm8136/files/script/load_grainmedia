@@ -95,7 +95,7 @@ elif test -w /sys/module/sar_adc_drv/parameters/run_mode; then
 fi
 
 insmod fe_common.ko
-insmod adda308.ko input_mode=0 single_end=1
+insmod adda308.ko output_mode=1 input_mode=0 single_end=1
 insmod ft3dnr200.ko src_yc_swap=1 dst_yc_swap=1 ref_yc_swap=1 config_path=${config_path}
 
 case "$video_frontend" in
@@ -332,9 +332,6 @@ devmem 0x9a100030 32 0xDF000f04
 #devmem 0x90c00044 32 0x00000007
 #devmem 0x90c000b4 32 0xFFD374F0 #close SD card and mjpeg
 
-if [ "$chipid" == "8135" ]; then
-    devmem 0x90b00010 32 0x14040000 #close audio
-fi
 
 #devmem 0x96105440 32 0x01500000
 #devmem 0x96105438 32 0x01500000
