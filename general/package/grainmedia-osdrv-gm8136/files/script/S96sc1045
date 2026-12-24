@@ -1,0 +1,10 @@
+#!/bin/sh
+# SC1045 drive strength (register 0x3640), as the vendor firmware sets it:
+# without it the picture is noisy and jagged. The sensor driver is a binary
+# module, so write it once majestic is streaming.
+[ "$1" = start ] && [ -d /sys/module/fisp_sc1045 ] || exit 0
+(
+	until pidof majestic >/dev/null; do sleep 5; done
+	sleep 15
+	echo w sen_reg 0x3640 0x02 > /proc/isp328/command
+) >/dev/null 2>&1 &

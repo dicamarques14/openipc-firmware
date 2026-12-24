@@ -1,0 +1,13 @@
+#!/bin/sh
+# JRS_P08GM1SXN keeps the vendor U-Boot, whose environment OpenIPC's tools must
+# not read or write. These are the only values the image needs.
+[ "$1" = -n ] && { value=1; shift; }
+case "$1" in
+	sensor) v=sc1045 ;;
+	ptz_control) v=gpio ;;
+	ptz_gpio) v="28 29 30 31 52 53 54 57" ;;
+	ptz_caps) v="pan tilt" ;;
+	ptz_invert) v="pan tilt" ;;
+	*) exit 1 ;;
+esac
+[ -n "$value" ] && echo "$v" || echo "$1=$v"

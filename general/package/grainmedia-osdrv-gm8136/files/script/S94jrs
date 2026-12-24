@@ -1,0 +1,14 @@
+#!/bin/sh
+# Board setup for JRS_P08GM1SXN, before majestic (S95) starts.
+[ "$1" = start ] || exit 0
+
+# The motor pins are muxed to other functions at reset; the vendor's motor_t.ko
+# clears these bits. Without it the tilt motor only buzzes.
+devmem 0x90c00058 32 $(( $(devmem 0x90c00058) & ~0x3F000 ))
+devmem 0x90c0005c 32 $(( $(devmem 0x90c0005c) & 0x03FFFFFF ))
+devmem 0x90c00064 32 $(( $(devmem 0x90c00064) & ~0x30 ))
+
+# The image build removes /etc/majestic.yaml, so put the board's one back. A
+# saved config is left alone.
+[ -f /etc/majestic.yaml ] || cp /usr/share/jrs/majestic.yaml /etc/majestic.yaml
+exit 0

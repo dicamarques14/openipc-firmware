@@ -1,0 +1,11 @@
+#!/bin/sh
+# Center the pan/tilt head at boot. There are no limit switches, so drive each
+# axis past its negative end stop, then back half the travel. Measured travel:
+# pan 515 steps, tilt 180, of which about 6 are gear backlash.
+# Needs the pin mux set by S94jrs.
+[ "$1" = start ] || exit 0
+(
+	gpio-motors -540 -200 1
+	gpio-motors 260 93 1
+) >/dev/null 2>&1 &
+exit 0

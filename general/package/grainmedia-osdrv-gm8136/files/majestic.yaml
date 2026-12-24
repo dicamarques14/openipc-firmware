@@ -1,0 +1,16 @@
+nightMode:
+  # JRS_P08GM1SXN: IR-cut is one GPIO held at a level (low = day, seen on the unit), and the
+  # light sensor is on the SoC's ADC (>=150 dark, <=100 light).
+  irCutPin1: 60
+  lightMonitor: false
+  adcReadout: true
+  minThreshold: 100
+  maxThreshold: 150
+audio:
+  # majestic has no audio for this SoC, so these do nothing. Microphone and speaker are
+  # raw PCM on 127.0.0.1 ports 8001 and 8002 of the camera (files/src/jrsaudio.c).
+  enabled: true
+  outputEnabled: true
+video0:
+  # majestic takes the JPEG size from this key; unset, /image.jpg and /mjpeg ask for 0x0.
+  size: 1280x720

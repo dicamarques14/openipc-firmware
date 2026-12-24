@@ -1,0 +1,23 @@
+#!/bin/sh
+# JRS_P08GM1SXN reset button: GPIO 51 (bank 1 bit 19), low while pressed.
+# Held for 5 seconds it erases rootfs_data (all settings) and reboots.
+[ "$1" = start ] || exit 0
+(
+	n=0
+	while :; do
+		if [ $(($(devmem 0x91900004) & 0x80000)) -eq 0 ]; then
+			n=$((n + 1))
+		else
+			n=0
+		fi
+		[ $n -ge 10 ] && break
+		usleep 500000
+	done
+	mtd=$(awk -F: '/"rootfs_data"/ {print $1}' /proc/mtd)
+	[ -n "$mtd" ] || exit 1
+	echo "reset button: erasing settings" > /dev/kmsg
+	mount -o remount,ro /overlay
+	flash_eraseall /dev/$mtd
+	reboot -f
+) >/dev/null 2>&1 &
+exit 0
