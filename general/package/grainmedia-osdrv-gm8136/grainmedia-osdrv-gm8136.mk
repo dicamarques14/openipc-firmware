@@ -9,7 +9,12 @@ GRAINMEDIA_OSDRV_GM8136_SITE =
 GRAINMEDIA_OSDRV_GM8136_LICENSE = MIT
 GRAINMEDIA_OSDRV_GM8136_LICENSE_FILES = LICENSE
 
+define GRAINMEDIA_OSDRV_GM8136_BUILD_CMDS
+	$(TARGET_CC) $(TARGET_CFLAGS) -shared -fPIC $(GRAINMEDIA_OSDRV_GM8136_PKGDIR)/files/src/jrsflip.c $(GRAINMEDIA_OSDRV_GM8136_PKGDIR)/files/src/jrsaudio.c -o $(@D)/libjrsflip.so -ldl
+endef
+
 define GRAINMEDIA_OSDRV_GM8136_INSTALL_TARGET_CMDS
+	$(INSTALL) -D -m 755 $(@D)/libjrsflip.so $(TARGET_DIR)/usr/lib/libjrsflip.so
 	$(INSTALL) -m 755 -d $(TARGET_DIR)/etc/sensors
 	$(INSTALL) -m 644 -t $(TARGET_DIR)/etc/sensors $(GRAINMEDIA_OSDRV_GM8136_PKGDIR)/files/sensor/config/*
 
@@ -38,6 +43,9 @@ define GRAINMEDIA_OSDRV_GM8136_PRUNE
 		flcd200-common.ko flcd200-pip.ko ftpwmtmr010.ko pmonitor.ko)
 	rm -f $(TARGET_DIR)/usr/bin/encode_with_osd_v1 $(TARGET_DIR)/usr/bin/encode_with_snapshot
 	$(LINUX_RUN_DEPMOD)
+	# Horizontal flip for this board's picture, see files/src/jrsflip.c.
+	grep -q libjrsflip $(TARGET_DIR)/etc/init.d/S95majestic || \
+		sed -i '/^DAEMON_ARGS=/a export LD_PRELOAD=/usr/lib/libjrsflip.so' $(TARGET_DIR)/etc/init.d/S95majestic
 endef
 GRAINMEDIA_OSDRV_GM8136_TARGET_FINALIZE_HOOKS += GRAINMEDIA_OSDRV_GM8136_PRUNE
 
