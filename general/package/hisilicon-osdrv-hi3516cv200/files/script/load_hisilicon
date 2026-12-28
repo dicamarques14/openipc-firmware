@@ -27,6 +27,17 @@ if [ -z "$os_mem_size" ]; then
 fi
 os_mem_size=${os_mem_size:=32}
 
+# sys_config muxes the pins Ethernet and SDIO1 share: 0 makes them RMII, and a
+# value it does not know leaves them alone. A Hi1131C on SDIO1 is already up by
+# now (S40network), and losing its pins would take wlan0 down.
+# The device is named where S40network looks for it.
+pin_mux=0
+wlandev=$(fw_printenv -n wlandev 2>/dev/null)
+[ -n "$wlandev" ] || read -r wlandev 2>/dev/null < /etc/wlandev
+case "$wlandev" in
+	hi1131-hi3518ev200-*) pin_mux=3 ;;
+esac
+
 report_error() {
         echo "******* Error: There's something wrong, please check! *****"
         exit 1
@@ -38,7 +49,7 @@ insert_mmz() {
 
 insert_detect() {
         cd /lib/modules/4.9.37/hisilicon
-        insmod sys_config.ko vi_vpss_online=$b_arg_online sensor=unknown pin_mux_select=0
+        insmod sys_config.ko vi_vpss_online=$b_arg_online sensor=unknown pin_mux_select=$pin_mux
         insert_mmz
         insmod hi_media.ko
         insmod hi3518e_base.ko
@@ -239,7 +250,7 @@ insert_sns() {
 }
 insert_ko() {
         # sys config
-        insmod sys_config.ko vi_vpss_online=$b_arg_online sensor=$SENSOR pin_mux_select=0
+        insmod sys_config.ko vi_vpss_online=$b_arg_online sensor=$SENSOR pin_mux_select=$pin_mux
 
         # driver load
         insert_mmz

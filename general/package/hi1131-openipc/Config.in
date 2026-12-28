@@ -1,0 +1,13 @@
+config BR2_PACKAGE_HI1131_OPENIPC
+	bool "hi1131-openipc"
+	depends on BR2_LINUX_KERNEL
+	help
+	  HiSilicon Hi1131C SDIO WiFi driver, ported from the vendor's 4.4
+	  tree to 4.9, for Hi3518EV200 boards where an MCU on UART2 switches
+	  the WiFi chip's power (Fn-Link 3131A-S modules).
+
+	  The driver repository below is required for WiFi. The build
+	  downloads it. The chip firmware, RW_asic_3516.bin, is not
+	  included; the README there says where it goes.
+
+	  https://github.com/dicamarques14/OpenIPC-hi1131

@@ -1,0 +1,6 @@
+@WiFi patch info    
+PARA_VERSION=Hi1131CV100;    
+PARA_WRITEM=2,0x40010100,3;    
+ADDR_FILE_FILES=1,0xf4000,/lib/firmware/hi1131/RW_asic_3516.bin;     
+QUIT;    
+@compile timestamp:2016.11.07-10:42:17  
