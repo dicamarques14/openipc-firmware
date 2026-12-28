@@ -6,8 +6,7 @@ config BR2_PACKAGE_HI1131_OPENIPC
 	  tree to 4.9, for Hi3518EV200 boards where an MCU on UART2 switches
 	  the WiFi chip's power (Fn-Link 3131A-S modules).
 
-	  The driver repository below is required for WiFi. The build
-	  downloads it. The chip firmware, RW_asic_3516.bin, is not
-	  included; the README there says where it goes.
+	  The repository below is required for WiFi. It holds the driver
+	  and the chip firmware, and the build downloads it.
 
 	  https://github.com/dicamarques14/OpenIPC-hi1131
