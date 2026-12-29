@@ -6,6 +6,19 @@
 # musl never reads /etc/TZ itself; it uses $TZ, else /etc/localtime.
 [ -r /etc/TZ ] && export TZ=$(cat /etc/TZ)
 
+# An image made for one board can say how its sensor is wired: the file holds
+# <sensor>_<variant>, and applies only while that sensor is the one in use.
+# majestic picks its sensor config by $SENSOR. Done here as well as in the
+# script that loads the sensor modules, because a restart from a shell brings
+# that shell's SENSOR, or none.
+if [ -r /etc/sensor-variant ]; then
+	read -r variant < /etc/sensor-variant
+	[ -n "$SENSOR" ] || SENSOR=$(fw_printenv -n sensor)
+	case "$variant" in
+		"$SENSOR"_*) export SENSOR=$variant ;;
+	esac
+fi
+
 DAEMON="majestic"
 DAEMON_PATH="/usr/bin/$DAEMON"
 DAEMON_ARGS="-s"

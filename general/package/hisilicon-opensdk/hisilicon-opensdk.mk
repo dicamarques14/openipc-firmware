@@ -304,6 +304,7 @@ HISILICON_OPENSDK_SENSORS_hi3516cv200 = \
 	omnivision_ov2718/libsns_ov2718 \
 	omnivision_ov9712/libsns_ov9712 \
 	omnivision_ov9732/libsns_ov9732 \
+	omnivision_ov9732/libsns_ov9732_mipi \
 	omnivision_ov9750/libsns_ov9750 \
 	omnivision_ov9752/libsns_ov9752 \
 	panasonic_mn34222/libsns_mn34222 \

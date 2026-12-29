@@ -1,0 +1,65 @@
+hi3516cv200: build an OV9732 driver for boards that wire it over MIPI
+
+libsns_ov9732.so programs the sensor for its parallel port. The register
+table for MIPI CSI-2 (1 lane, RAW10) was already in the source, compiled
+out. Build it as libsns_ov9732_mipi.so next to the parallel library, which
+does not change.
+
+Tested on a Hi3518EV200 doorbell: 1280x720 frames, no MIPI errors.
+
+--- a/libraries/sensor/hi3516cv200/omnivision_ov9732/Makefile
++++ b/libraries/sensor/hi3516cv200/omnivision_ov9732/Makefile
+@@ -7,7 +7,7 @@
+ SRCS := $(wildcard *.c)
+ OBJS := $(SRCS:%.c=%.o)
+ 
+-all: $(LIB_NAME).so $(LIB_NAME).a
++all: $(LIB_NAME).so $(LIB_NAME).a $(LIB_NAME)_mipi.so
+ 
+ $(LIB_NAME).so: $(OBJS)
+ 	$(CC) -shared -o $@ $(OBJS)
+@@ -15,5 +15,12 @@
+ $(LIB_NAME).a: $(OBJS)
+ 	$(AR) -rcs $(LIB_NAME).a $(OBJS)
+ 
++# Same sources for boards that wire the sensor over MIPI CSI-2.
++%_mipi.o: %.c
++	$(CC) $(CPPFLAGS) $(CFLAGS) -DOV9732_MIPI -c -o $@ $<
++
++$(LIB_NAME)_mipi.so: $(SRCS:%.c=%_mipi.o)
++	$(CC) -shared -o $@ $^
++
+ clean:
+-	-rm -f $(OBJS) $(LIB_NAME).so $(LIB_NAME).a
++	-rm -f $(OBJS) $(SRCS:%.c=%_mipi.o) $(LIB_NAME).so $(LIB_NAME).a $(LIB_NAME)_mipi.so
+--- a/libraries/sensor/hi3516cv200/omnivision_ov9732/ov9732_sensor_ctl.c
++++ b/libraries/sensor/hi3516cv200/omnivision_ov9732/ov9732_sensor_ctl.c
+@@ -168,10 +168,14 @@
+     return;
+ }
+ 
+-/* 720P30*/
++/*
++ * 720P30. The board wires the sensor over one interface only:
++ *   libsns_ov9732.so       parallel port (default)
++ *   libsns_ov9732_mipi.so  MIPI CSI-2, 1 lane, RAW10 (built with OV9732_MIPI)
++ */
+ void sensor_linear_720p30_init()
+ {
+-#if 1
++#ifndef OV9732_MIPI
+     sensor_write_register(0x0103, 0x01); 
+     sensor_write_register(0x0100, 0x00); 
+     sensor_write_register(0x3001, 0x3f); 
+@@ -501,7 +505,11 @@
+ 
+     bSensorInit = HI_TRUE;
+     printf("=========================================================\n");
++#ifndef OV9732_MIPI
+     printf("===ominivision ov9732 sensor 720P30fps(Parallel port) init success!=====\n");
++#else
++    printf("===omnivision ov9732 sensor 720P30fps(MIPI port, 1 lane) init success!=====\n");
++#endif
+     printf("=========================================================\n");
+ 
+     return;

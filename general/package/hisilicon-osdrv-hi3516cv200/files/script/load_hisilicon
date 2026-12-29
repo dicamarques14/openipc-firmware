@@ -212,7 +212,7 @@ insert_sns() {
                 devmem 0x2003002c 32 0xc4005  # sensor unreset, clk 24MHz, VI 148.5MHz
                 devmem 0x20030104 32 0x1      # vpss 148.5MHz
                 ;;
-        ov2710_mipi | ov2735_i2c_1080p | ov2735 | gc2023_mipi)
+        ov2710_mipi | ov2735_i2c_1080p | ov2735 | gc2023_mipi | ov9732_mipi)
                 # MIPI variant. OV2710 uses libsns_ov2710_mipi.so via
                 # ov2710_mipi_1080p.ini; OV2735 uses libsns_ov2735.so via
                 # ov2735_i2c_1080p.ini. All share the same MIPI pinmux +
@@ -222,6 +222,10 @@ insert_sns() {
                 # first arm above muxes the parallel VI pads, which disables
                 # the MIPI PHY — VI then sees no VSYNC at all (IntCnt=0 in
                 # /proc/umap/vi).
+                # ov9732_mipi (1 lane) uses libsns_ov9732_mipi.so via
+                # ov9732_mipi_720p.ini. Two of the VI pads left alone here,
+                # 0x200f0088 and 0x200f0094, can be UART2 instead: what they
+                # carry is up to the board, so its profile sets them.
                 devmem 0x200f0040 32 0x2 # I2C0_SCL
                 devmem 0x200f0044 32 0x2 # I2C0_SDA
 
@@ -409,12 +413,24 @@ load_usage() {
         echo "    -h                       help information"
         echo "Available sensors: ar0130 ar0237 gc1034 gc2053 gc2053_mipi imx222"
         echo "                   imx291 imx323 jxf22 jxf23 jxh62 jxh65 ov2735"
-        echo "                   ov9712 ov9732 sc1135 sc1145 sc1235 sc2035 sc2135"
-        echo "                   sc2235"
+        echo "                   ov9712 ov9732 ov9732_mipi sc1135 sc1145 sc1235"
+        echo "                   sc2035 sc2135 sc2235"
         echo "    ov2710_dc and ov2710_mipi work too; if majestic does not find"
         echo "    their config on its own, name it with"
         echo "    cli -s .isp.sensorConfig /etc/sensors/<sensor>_1080p.ini"
         echo -e "for example: ./load_hisilicon -i -sensor jxf23 -osmem 32M -board demo -yuv0 0\n"
+}
+
+# The bus a sensor is wired to cannot be probed, and the `sensor` variable names
+# the chip alone. An image made for one board can ship the wiring in
+# /etc/sensor-variant, as <sensor>_<variant>; it applies only while that sensor
+# is the one in use. S95majestic reads the same file.
+refine_sensor() {
+        variant=
+        read -r variant 2>/dev/null < /etc/sensor-variant
+        case "$variant" in
+        "$SENSOR"_*) export SENSOR=$variant ;;
+        esac
 }
 
 calc_mmz_info() {
@@ -561,6 +577,8 @@ else
                 fi
         fi
 fi
+
+refine_sensor
 
 if [ $b_arg_remove -eq 1 ]; then
         remove_ko

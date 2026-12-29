@@ -507,6 +507,52 @@ T "load=[] pads=1/1 dir=0x10 lvl=0x1c" "$(bb 0x60 6 7 gpio:-1:6:7)" \
    "ad_i2c=gpio:-1:6:7 -> refused"
 grep -q 'rmmod open_gpioi2c' "$a21" && ok "remove_ad unloads gpioi2c" || bad "remove_ad unloads gpioi2c"
 
+# ----- Part 10: hi3516cv200 OV9732 over MIPI -----
+# The MIPI arm must leave every parallel VI pad alone: muxing them takes the
+# pins from the MIPI PHY, and two of them can be a board's UART2. The wiring
+# comes from /etc/sensor-variant, read by load_hisilicon and S95majestic. The
+# code is taken from the scripts themselves, with devmem and fw_printenv
+# stubbed and the file moved.
+echo
+echo "=== Part 10: hi3516cv200 OV9732 over MIPI ==="
+cv200=general/package/hisilicon-osdrv-hi3516cv200/files/script/load_hisilicon
+s95=general/package/majestic/files/S95majestic
+fn10() { sed -n "/^$1() {/,/^}/p" "$cv200"; }
+eval "$(fn10 insert_sns)"
+devmem() { pads="$pads $1=$3"; }
+report_error() { pads="$pads error"; }
+sns() { SENSOR="$1"; pads=""; insert_sns > /dev/null; echo "${pads# }"; }
+T "0x200f0040=0x2 0x200f0044=0x2 0x2003002c=0xc4001" "$(sns ov9732_mipi)" \
+   "ov9732_mipi -> I2C0 and a 24 MHz clock, no VI pad touched"
+T "0x200f0040=0x2 0x200f0044=0x2 0x200f007c=0x1 0x200f0080=0x1 0x200f0084=0x1 0x200f0088=0x1 0x200f008c=0x2 0x200f0090=0x2 0x200f0094=0x1 0x2003002c=0xc4001" \
+   "$(sns ov9732)" "ov9732 -> the parallel port, as before"
+
+vfile=$(mktemp)
+trap 'rm -f "$probe_out" "$probe_log" "$vfile"' EXIT
+moved() { sed "s|/etc/sensor-variant|$vfile|g"; }
+eval "$(fn10 refine_sensor | moved)"
+grep -q '^refine_sensor$' "$cv200" && ok "load_hisilicon refines the sensor" || bad "load_hisilicon refines the sensor"
+majestic_sensor=$(sed -n '/^if \[ -r \/etc\/sensor-variant \]; then$/,/^fi$/p' "$s95" | moved)
+[ -n "$majestic_sensor" ] && ok "S95majestic reads the variant" || bad "S95majestic reads the variant"
+fw_printenv() { echo "$env_sensor"; }
+variant() {   # $1: the file's content, "-" for no file; $2: SENSOR; $3: saved `sensor`
+    if [ "$1" = - ]; then rm -f "$vfile"; else echo "$1" > "$vfile"; fi
+    env_sensor="$3"
+    SENSOR="$2"; refine_sensor; loaded=$SENSOR
+    SENSOR="$2"; eval "$majestic_sensor"
+    echo "load=$loaded majestic=$SENSOR"
+}
+T "load=ov9732_mipi majestic=ov9732_mipi" "$(variant ov9732_mipi ov9732 ov9732)" \
+   "sensor=ov9732 and the file -> the MIPI variant for both"
+T "load=ov9732_mipi majestic=ov9732_mipi" "$(variant ov9732_mipi ov9732_mipi ov9732)" \
+   "already refined -> unchanged"
+T "load=jxf22 majestic=jxf22" "$(variant ov9732_mipi jxf22 jxf22)" \
+   "another sensor -> the file does not apply"
+T "load= majestic=ov9732_mipi" "$(variant ov9732_mipi '' ov9732)" \
+   "no SENSOR in the shell -> majestic starts from the saved one"
+T "load=ov9732 majestic=ov9732" "$(variant - ov9732 ov9732)" \
+   "no file (every other board) -> unchanged"
+
 echo
 if [ "$fail" -eq 0 ]; then
     echo "All load_hisilicon regression checks passed."
