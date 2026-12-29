@@ -5,7 +5,7 @@
 ################################################################################
 
 HI1131_OPENIPC_SITE = $(call github,dicamarques14,OpenIPC-hi1131,$(HI1131_OPENIPC_VERSION))
-HI1131_OPENIPC_VERSION = 2d53e9fe8680dba8d6373536eb40b463b7db30cd
+HI1131_OPENIPC_VERSION = 5888eef200452cbad1fc754d6dad37d44124a77a
 
 HI1131_OPENIPC_LICENSE = GPL-2.0, PROPRIETARY (firmware)
 
